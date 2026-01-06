@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>LiveKit Audio Call</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 600px;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 30px;
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: 28px;
+      margin-bottom: 10px;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 5px 15px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 20px;
+      font-size: 14px;
+      margin-top: 10px;
+    }
+
+    .status.connected {
+      background: #10b981;
+    }
+
+    .content {
+      padding: 30px;
+    }
+
+    .join-section {
+      margin-bottom: 30px;
+    }
+
+    .input-group {
+      margin-bottom: 15px;
+    }
+
+    .input-group label {
+      display: block;
+      margin-bottom: 5px;
+      color: #374151;
+      font-weight: 500;
+      font-size: 14px;
+    }
+
+    .input-group input {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #e5e7eb;
+      border-radius: 10px;
+      font-size: 16px;
+      transition: all 0.3s;
+    }
+
+    .input-group input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 30px;
+    }
+
+    button {
+      flex: 1;
+      min-width: 120px;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-join {
+      background: #10b981;
+      color: white;
+    }
+
+    .btn-join:hover:not(:disabled) {
+      background: #059669;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(16, 185, 129, 0.4);
+    }
+
+    .btn-mute {
+      background: #f59e0b;
+      color: white;
+    }
+
+    .btn-mute:hover:not(:disabled) {
+      background: #d97706;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(245, 158, 11, 0.4);
+    }
+
+    .btn-mute.muted {
+      background: #ef4444;
+    }
+
+    .btn-leave {
+      background: #ef4444;
+      color: white;
+    }
+
+    .btn-leave:hover:not(:disabled) {
+      background: #dc2626;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(239, 68, 68, 0.4);
+    }
+
+    .btn-settings {
+      background: #6b7280;
+      color: white;
+    }
+
+    .btn-settings:hover:not(:disabled) {
+      background: #4b5563;
+      transform: translateY(-2px);
+    }
+
+    .participants-section h3 {
+      color: #374151;
+      margin-bottom: 15px;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .participant-count {
+      background: #667eea;
+      color: white;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 14px;
+    }
+
+    .participants-list {
+      list-style: none;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .participant-item {
+      background: #f3f4f6;
+      padding: 15px;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.3s;
+    }
+
+    .participant-item:hover {
+      background: #e5e7eb;
+      transform: translateX(5px);
+    }
+
+    .participant-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .participant-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: bold;
+      font-size: 16px;
+    }
+
+    .participant-name {
+      color: #374151;
+      font-weight: 500;
+    }
+
+    .you-badge {
+      background: #667eea;
+      color: white;
+      padding: 2px 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      margin-left: 8px;
+    }
+
+    .audio-indicator {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #10b981;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 12px;
+    }
+
+    .audio-indicator.muted {
+      background: #ef4444;
+    }
+
+    .stats {
+      background: #f9fafb;
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 20px;
+      display: none;
+    }
+
+    .stats.visible {
+      display: block;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .stat-item {
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: bold;
+      color: #667eea;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: #6b7280;
+      margin-top: 5px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #9ca3af;
+    }
+
+    .empty-state svg {
+      width: 64px;
+      height: 64px;
+      margin-bottom: 15px;
+      opacity: 0.5;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .speaking {
+      animation: pulse 1s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>🎙️ LiveKit Audio Call</h1>
+    <div class="status" id="status">Disconnected</div>
+  </div>
+
+  <div class="content">
+    <div class="join-section" id="joinSection">
+      <div class="input-group">
+        <label>Your Name</label>
+        <input type="text" id="userName" placeholder="Enter your name" value="user-832">
+      </div>
+      <div class="input-group">
+        <label>Room Name</label>
+        <input type="text" id="roomName" placeholder="Enter room name" value="demo">
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-join" id="joinBtn">
+        <span>📞</span> Join Call
+      </button>
+      <button class="btn-mute" id="muteBtn" disabled>
+        <span>🎤</span> Mute
+      </button>
+      <button class="btn-settings" id="settingsBtn" disabled>
+        <span>📊</span> Stats
+      </button>
+      <button class="btn-leave" id="leaveBtn" disabled>
+        <span>📴</span> Leave
+      </button>
+    </div>
+
+    <div class="stats" id="stats">
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div class="stat-value" id="duration">00:00</div>
+          <div class="stat-label">Duration</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="quality">Good</div>
+          <div class="stat-label">Quality</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="participants-section">
+      <h3>
+        Participants 
+        <span class="participant-count" id="participantCount">0</span>
+      </h3>
+      <ul class="participants-list" id="participantsList">
+        <div class="empty-state">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+          </svg>
+          <p>No participants yet. Join the call to get started!</p>
+        </div>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import {
+    Room,
+    RoomEvent,
+    createLocalAudioTrack
+  } from "https://unpkg.com/livekit-client@2/dist/livekit-client.esm.mjs";
+
+  let room = null;
+  let micTrack = null;
+  let isMuted = false;
+  let callStartTime = null;
+  let durationInterval = null;
+  const participantAudioLevels = new Map();
+
+  const joinBtn = document.getElementById("joinBtn");
+  const muteBtn = document.getElementById("muteBtn");
+  const leaveBtn = document.getElementById("leaveBtn");
+  const settingsBtn = document.getElementById("settingsBtn");
+  const participantsList = document.getElementById("participantsList");
+  const participantCount = document.getElementById("participantCount");
+  const status = document.getElementById("status");
+  const stats = document.getElementById("stats");
+  const duration = document.getElementById("duration");
+  const quality = document.getElementById("quality");
+  const joinSection = document.getElementById("joinSection");
+  const userName = document.getElementById("userName");
+  const roomName = document.getElementById("roomName");
+
+  function updateStatus(text, connected = false) {
+    status.textContent = text;
+    status.className = connected ? "status connected" : "status";
+  }
+
+  function formatDuration(seconds) {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  }
+
+  function startDurationTimer() {
+    callStartTime = Date.now();
+    durationInterval = setInterval(() => {
+      const elapsed = Math.floor((Date.now() - callStartTime) / 1000);
+      duration.textContent = formatDuration(elapsed);
+    }, 1000);
+  }
+
+  function stopDurationTimer() {
+    if (durationInterval) {
+      clearInterval(durationInterval);
+      durationInterval = null;
+    }
+    duration.textContent = "00:00";
+  }
+
+  function getInitials(name) {
+    return name.split('-').map(part => part[0]).join('').toUpperCase().slice(0, 2);
+  }
+
+  function renderParticipants() {
+    participantsList.innerHTML = "";
+
+    if (!room) {
+      participantCount.textContent = "0";
+      participantsList.innerHTML = `
+        <div class="empty-state">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+          </svg>
+          <p>No participants yet. Join the call to get started!</p>
+        </div>
+      `;
+      return;
+    }
+
+    const allParticipants = [];
+
+    if (room.localParticipant) {
+      allParticipants.push({
+        identity: room.localParticipant.identity,
+        isLocal: true,
+        isMuted: isMuted
+      });
+    }
+
+    room.remoteParticipants.forEach((p) => {
+      const audioTrack = Array.from(p.trackPublications.values())
+        .find(pub => pub.kind === 'audio');
+      
+      allParticipants.push({
+        identity: p.identity,
+        isLocal: false,
+        isMuted: audioTrack ? audioTrack.isMuted : true
+      });
+    });
+
+    participantCount.textContent = allParticipants.length.toString();
+
+    allParticipants.forEach((p) => {
+      const li = document.createElement("li");
+      li.className = "participant-item";
+      
+      const initials = getInitials(p.identity);
+      
+      li.innerHTML = `
+        <div class="participant-info">
+          <div class="participant-avatar">${initials}</div>
+          <div>
+            <span class="participant-name">${p.identity}</span>
+            ${p.isLocal ? '<span class="you-badge">You</span>' : ''}
+          </div>
+        </div>
+        <div class="audio-indicator ${p.isMuted ? 'muted' : ''}">
+          ${p.isMuted ? '🔇' : '🔊'}
+        </div>
+      `;
+      
+      participantsList.appendChild(li);
+    });
+
+    console.log("Participants count:", allParticipants.length - 1);
+  }
+
+  function attachAudio(track) {
+    const audio = document.createElement("audio");
+    audio.srcObject = new MediaStream([track.mediaStreamTrack]);
+    audio.autoplay = true;
+    document.body.appendChild(audio);
+  }
+
+  joinBtn.onclick = async () => {
+    const userNameValue = userName.value.trim() || "user-" + Math.floor(Math.random() * 1000);
+    const roomNameValue = roomName.value.trim() || "demo";
+
+    joinBtn.disabled = true;
+    joinBtn.innerHTML = '<span>⏳</span> Connecting...';
+    updateStatus("Connecting...");
+
+    try {
+      const res = await fetch("/join-room", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          room_name: roomNameValue,
+          user_name: userNameValue,
+        }),
+      });
+
+      const { token, url } = await res.json();
+
+      room = new Room({ autoSubscribe: true });
+      
+      room.on(RoomEvent.ParticipantConnected, (participant) => {
+        console.log("Participant connected:", participant.identity);
+        renderParticipants();
+      });
+
+      room.on(RoomEvent.ParticipantDisconnected, (participant) => {
+        console.log("Participant disconnected:", participant.identity);
+        renderParticipants();
+      });
+
+      room.on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
+        console.log("Track subscribed:", track.kind, "from", participant.identity);
+        if (track.kind === "audio") {
+          attachAudio(track);
+        }
+        renderParticipants();
+      });
+
+      room.on(RoomEvent.TrackMuted, () => {
+        renderParticipants();
+      });
+
+      room.on(RoomEvent.TrackUnmuted, () => {
+        renderParticipants();
+      });
+
+      await room.connect(url, token);
+
+      micTrack = await createLocalAudioTrack({
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      });
+      await room.localParticipant.publishTrack(micTrack);
+
+      muteBtn.disabled = false;
+      leaveBtn.disabled = false;
+      settingsBtn.disabled = false;
+      joinSection.style.display = 'none';
+      joinBtn.innerHTML = '<span>📞</span> Join Call';
+
+      updateStatus("Connected to " + roomNameValue, true);
+      startDurationTimer();
+      renderParticipants();
+
+      room.remoteParticipants.forEach((participant) => {
+        participant.trackPublications.forEach((publication) => {
+          if (publication.track && publication.track.kind === "audio") {
+            attachAudio(publication.track);
+          }
+        });
+      });
+
+    } catch (error) {
+      console.error("Failed to join:", error);
+      updateStatus("Connection failed");
+      joinBtn.disabled = false;
+      joinBtn.innerHTML = '<span>📞</span> Join Call';
+    }
+  };
+
+  muteBtn.onclick = () => {
+    if (!micTrack) return;
+    isMuted = !isMuted;
+    micTrack.enabled = !isMuted;
+    muteBtn.innerHTML = isMuted ? '<span>🔇</span> Unmute' : '<span>🎤</span> Mute';
+    muteBtn.className = isMuted ? 'btn-mute muted' : 'btn-mute';
+    renderParticipants();
+  };
+
+  settingsBtn.onclick = () => {
+    stats.classList.toggle('visible');
+    settingsBtn.style.background = stats.classList.contains('visible') ? '#4b5563' : '#6b7280';
+  };
+
+  leaveBtn.onclick = () => {
+    if (room) {
+      room.disconnect();
+      room = null;
+      micTrack = null;
+      isMuted = false;
+      
+      muteBtn.disabled = true;
+      leaveBtn.disabled = true;
+      settingsBtn.disabled = true;
+      joinBtn.disabled = false;
+      
+      muteBtn.innerHTML = '<span>🎤</span> Mute';
+      muteBtn.className = 'btn-mute';
+      stats.classList.remove('visible');
+      joinSection.style.display = 'block';
+      
+      updateStatus("Disconnected");
+      stopDurationTimer();
+      renderParticipants();
+    }
+  };
+
+  renderParticipants();
+</script>
+
+</body>
+</html>
